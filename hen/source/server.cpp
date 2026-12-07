@@ -198,7 +198,7 @@ void HenServer::stepBetweenRequests() {
         svcSleepThread(IdleSleepNs);
         return;
     }
-    if (!startup_plugins_found_ && game_.started() &&
+    if (!startup_plugins_found_ && game_.started() && !game_.holdsLoader() &&
         armGetSystemTick() >= startup_next_attempt_) {
         findStartupPlugins();
     }
@@ -736,8 +736,9 @@ Result HenServer::adoptPlugin(const HenPluginRecord& plugin, Handle control_sess
 /// that pm:dmnt currently reports. The IPC reply makes the caller's COPY.
 Result HenServer::getCurrentGameProcessHandle(Handle* out_process) {
     *out_process = INVALID_HANDLE;
-    // PM may not answer while a plugin's launch holds Loader.
-    if (!serviceIsActive(pmdmntGetServiceSession()) || launchesProcess()) {
+    // PM may not answer while a launch holds Loader.
+    if (!serviceIsActive(pmdmntGetServiceSession()) || launchesProcess() ||
+        game_.holdsLoader()) {
         return MAKERESULT(Module_Libnx, LibnxError_NotInitialized);
     }
 

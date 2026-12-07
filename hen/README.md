@@ -151,3 +151,7 @@ When the player holds R while starting a native game, HEN lets the game's
 process start with the homebrew loader in place of the game. The first such
 launch runs the game normally while HEN saves its signed policy to the SD
 card; later launches start hbloader, which runs hbmenu.
+
+R must be held until the game starts. HEN parks Loader only while R is held
+and no application runs, so R pressed in a game, or let go in the HOME Menu,
+does nothing.
