@@ -58,3 +58,5 @@ IncludeCategories:
     # Project headers (quotes) have lower priority
 SortIncludes: CaseSensitive
 AlignEscapedNewlines: Left
+PointerAlignment: Left
+DerivePointerAlignment: false
