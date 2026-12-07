@@ -16,7 +16,7 @@
 
 #pragma once
 extern "C" {
-#include <switch/arm/tls.h>
+    #include <switch/arm/tls.h>
 }
 
 namespace ounce {
