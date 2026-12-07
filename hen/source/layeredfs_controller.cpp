@@ -45,6 +45,8 @@ constexpr u64 LaunchHoldLimitNs = 15000000000ull;
 constexpr char LayeredFsStatusPath[] = "/kaihen/layeredfs/status.txt";
 constexpr Result FsPathNotFound = MAKERESULT(2, 1); // FS: path not found
 constexpr u64 OverlayExitPollNs = 250000000ull;
+constexpr u32 ReloadRetireAttempts = 5;
+constexpr u64 ReloadRetryNs = 100000000ull;
 constexpr Result ProcessNotFound = MAKERESULT(15, 1);
 constexpr Result OverlayRetireBusy =
     MAKERESULT(Module_Libnx, LibnxError_OutOfMemory);
@@ -156,6 +158,18 @@ bool LayeredFsController::settled() const {
         status_.phase == HenLayeredFsPhase_Unsafe ||
         status_.phase == HenLayeredFsPhase_Disabled ||
         R_FAILED(status_.result);
+}
+
+void LayeredFsController::retireViews() {
+    if (!installation_ || !overlay_process_id_) return;
+    const ounce::RetainedMemoryConfig& memory = game_.memoryChannel();
+    for (u32 attempt = 0; attempt < ReloadRetireAttempts; attempt++) {
+        if (attempt) svcSleepThread(ReloadRetryNs);
+        const Result result = installation_->retireLooseSnapshots(
+            memory.storage, memory.pointer_offset, memory.data_offset);
+        if (R_SUCCEEDED(result)) overlay_process_id_ = 0;
+        if (result != OverlayRetireBusy) return;
+    }
 }
 
 Result LayeredFsController::remove(HenLayeredFsCarry* carry, bool* changed) {
