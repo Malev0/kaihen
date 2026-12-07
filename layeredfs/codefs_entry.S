@@ -1,5 +1,20 @@
-/* SPDX-License-Identifier: GPL-2.0-only
- * Built-in CodeFS entry points.
+/*
+ * Copyright (c) ouncebrew
+ *
+ * This program is free software; you can redistribute it and/or modify it
+ * under the terms and conditions of the GNU General Public License,
+ * version 2, as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
+ * more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+/* Built-in CodeFS entry points.
  * Each original FS entry begins with PACIBSP. The staged callable-original
  * continuation repeats it. HEN fills the slots below from its profile of the
  * qualified FS image before mapping this image RX (resident_image.hpp).
