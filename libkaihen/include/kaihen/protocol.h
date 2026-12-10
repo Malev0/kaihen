@@ -21,6 +21,11 @@
 /// answers it with success cleans up and exits in its own time. One that
 /// answers with an error has nothing to clean up, and HEN ends it.
 #define HEN_PLUGIN_CONTROL_REQUEST_EXIT 1
+/// Private notice on the plugin's control session: the running application's
+/// program ID, as a u64 input (0 for the Home Menu). HEN sends it when the
+/// application changes and when a plugin starts. A plugin that does not know
+/// the command answers BadInput, and HEN ignores that.
+#define HEN_PLUGIN_CONTROL_APPLICATION 2
 
 /// What RO and HEN answer for a command ID they do not have, as Horizon's
 /// CMIF services do: sf (module 10), UnknownCommandId (221). A client can

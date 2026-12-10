@@ -43,6 +43,8 @@ constexpr Result PathNotFound = MAKERESULT(2, 1);
 /// How often a waiting reload looks whether an application still runs, and a
 /// new HEN whether the old one does.
 constexpr u64 ReloadPollNs = 100000000;
+/// How often HEN asks PM which application runs, to tell the plugins of a change.
+constexpr u64 ApplicationPollNs = 500000000;
 /// How long the new HEN lets the old one take to exit, and then how long it
 /// waits for LayeredFS before it starts the plugins.
 constexpr u64 TakeoverNs = 10000000000;
@@ -204,6 +206,10 @@ void HenServer::stepBetweenRequests() {
     }
     stepPluginAction();
     stepReloadPlugins();
+    // PM can wait for Loader while an action holds the gate, so PM is not asked then.
+    if (!launcher_.busy() && !reloader_.busy()) {
+        publishApplication();
+    }
     if (!launcher_.ownsGate() && layeredfs_.step()) {
         game_.step();
     }
@@ -725,7 +731,50 @@ Result HenServer::adoptPlugin(const HenPluginRecord& plugin, Handle control_sess
         return MAKERESULT(Module_Libnx, LibnxError_OutOfMemory);
     }
     plugins_[plugin_count_++] = {name, plugin.process_id, control_session};
+    // The new plugin has not been told the running application yet.
+    published_program_ = PublishUnknown;
     return 0;
+}
+
+/// Tells every plugin the program ID of the running application when it has
+/// changed, or when a plugin was adopted since the last time. PM is asked at
+/// most every ApplicationPollNs. A plugin that does not know the notice answers
+/// BadInput, and that is ignored. A plugin whose control session closed is
+/// removed.
+void HenServer::publishApplication() {
+    // GameArm lends HEN its pm:dmnt session once it has opened the game monitor.
+    if (!serviceIsActive(pmdmntGetServiceSession())) {
+        return;
+    }
+    const u64 now = armGetSystemTick();
+    if (published_program_ != PublishUnknown && now < application_next_poll_) {
+        return;
+    }
+    application_next_poll_ = now + armNsToTicks(ApplicationPollNs);
+
+    // Zero for the Home Menu, and when PM has no application process.
+    u64 program_id = 0;
+    u64 process_id = 0;
+    if (R_SUCCEEDED(pmdmntGetApplicationProcessId(&process_id)) && process_id) {
+        if (R_FAILED(pmdmntGetProgramId(&program_id, process_id))) {
+            program_id = 0;
+        }
+    }
+    if (program_id == published_program_) {
+        return;
+    }
+    published_program_ = program_id;
+
+    // Down from the end, so that removing a plugin leaves the rest in place.
+    for (u32 index = plugin_count_; index > 0; index--) {
+        Service control = {};
+        serviceCreate(&control, plugins_[index - 1].control_session);
+        control.own_handle = false;
+        const Result rc = serviceDispatchIn(&control, HEN_PLUGIN_CONTROL_APPLICATION, program_id);
+        if (rc == KERNELRESULT(ConnectionClosed)) {
+            removePlugin(index - 1);
+        }
+    }
 }
 
 //-----------------------------------------------------------------------------
